@@ -9,11 +9,12 @@ from langgraph.graph import END, START, StateGraph
 
 from models import Plan, PlanExecuteState, ReplanDecision
 from tools import ALL_TOOLS
+from knowledge import search_knowledge
 
 load_dotenv()
 
 # Інструменти агента
-TOOLS = list(ALL_TOOLS)
+TOOLS = [*ALL_TOOLS, search_knowledge]
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 
 llm = ChatGoogleGenerativeAI(
@@ -46,6 +47,7 @@ def planner_node(state: PlanExecuteState) -> dict:
         "Правила:\n"
         "- 1-5 кроків; простий запит може мати 1 крок.\n"
         "- Кожен крок — одна дія одним інструментом. На початку кроку вкажи "
+        "- Не вигадуй фінансових правил і фактів: якщо вони потрібні, заплануй крок пошуку.\n"
         "інструмент у квадратних дужках, напр.: [get_balances] Отримати залишки в USD.\n"
         "- Не додавай крок «сформувати відповідь» — підсумок буде зроблено окремо.\n"
         "- Якщо крок залежить від результату попереднього, так і напиши "
@@ -139,7 +141,8 @@ def replanner_node(state: PlanExecuteState) -> dict:
         "кроків з [інструментом] на початку. Не додавай дій, про які користувач не просив.\n"
         "- finish: даних уже достатньо, щоб повністю відповісти на запит "
         "(навіть якщо в плані ще є кроки). У final_answer напиши відповідь "
-        "користувачу українською з конкретними числами. Якщо частину запиту "
+        "користувачу українською з конкретними числами, використовуючи ЛИШЕ "
+        "факти з результатів кроків. Якщо частину запиту "
         "виконати неможливо, чесно поясни чому.\n"
         "Якщо кроків не залишилось — обирай finish або replan, не continue."
     )
@@ -190,6 +193,14 @@ def run(app, request: str) -> None:
             for msg in values.get("messages", []):
                 print(f"[{node}] {msg.content}\n")
 
+RAG_DEMOS = [
+    # Тільки tools: дані користувача, база знань не потрібна
+    "Скільки я витратив на розваги за останні 3 місяці?",
+    # Тільки база знань: загальне правило, дані користувача не потрібні
+    "Чим ОВДП вигідніші за депозит з погляду податків?",
+    # Обидва: дані користувача + правило з бази
+    "Чи вся сума на моїх накопичувальних рахунках захищена фондом гарантування вкладів?",
+]
 
 DEMO_REQUESTS = [
     # Простий: очікуємо план з 1 кроку
@@ -203,6 +214,9 @@ DEMO_REQUESTS = [
 ]
 
 if __name__ == "__main__":
+    import sys
+
     app = build_graph().compile()
-    for req in DEMO_REQUESTS[2:]:
+    requests = RAG_DEMOS if "rag" in sys.argv else DEMO_REQUESTS
+    for req in requests:
         run(app, req)
