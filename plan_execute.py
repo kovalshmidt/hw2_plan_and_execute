@@ -25,12 +25,8 @@ replanner_llm = llm.with_structured_output(ReplanDecision)
 
 
 def describe_tools(tools) -> str:
-    """Короткий список інструментів для промпту: назва + перший рядок docstring."""
-    lines = []
-    for t in tools:
-        first_line = t.description.strip().splitlines()[0]
-        lines.append(f"- {t.name}: {first_line}")
-    return "\n".join(lines)
+    """Опис інструментів для промпту planner: назва + повний docstring."""
+    return "\n\n".join(f"- {t.name}: {t.description.strip()}" for t in tools)
 
 
 def get_user_request(state: PlanExecuteState) -> str:
