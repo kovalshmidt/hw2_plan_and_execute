@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from utils import extract_text
+from typing import Literal
+from langgraph.graph import END, START, StateGraph
 
 from models import Plan, PlanExecuteState, ReplanDecision
 from tools import ALL_TOOLS
@@ -18,7 +20,7 @@ llm = ChatGoogleGenerativeAI(
     model=os.getenv("GEMINI_MODEL"),
     thinking_level="low",
     timeout=60,
-    max_retries=2,
+    max_retries=5,
 )
 planner_llm = llm.with_structured_output(Plan)
 replanner_llm = llm.with_structured_output(ReplanDecision)
@@ -105,17 +107,102 @@ def run_tool(tool_call: dict) -> str:
     except Exception as e:
         return f"Помилка виконання: {e}"
 
-# Тимчасова перевірка
-if __name__ == "__main__":
-    state = {"messages": [HumanMessage(content=(
-        "Скільки я в середньому відкладаю на місяць? Переведи цю суму в долари "
-        "і спрогнозуй, скільки накопичу за рік на доларовому депозиті."
-    ))]}
-    state.update(planner_node(state))
-    print(state["messages"][-1].content, "\n")
+MAX_EXECUTED_STEPS = 8  # запобіжник від нескінченного перепланування
 
-    # Виконуємо всі кроки по черзі (replanner додамо наступним кроком)
-    while state["current_step"] < len(state["plan"]):
-        update = executor_node(state)
-        state.update(update)
-        print(update["messages"][0].content, "\n")
+
+def replanner_node(state: PlanExecuteState) -> dict:
+    """Аналізує результати і вирішує: continue, replan або finish."""
+    plan = state["plan"]
+    step_idx = state["current_step"]
+    results = state["results"]
+    remaining = plan[step_idx:]
+
+    # Запобіжник: забагато кроків — примусово завершуємо
+    if step_idx >= MAX_EXECUTED_STEPS:
+        return finish("Досягнуто ліміт кроків. Зібрані результати:\n" + "\n\n".join(results))
+
+        # Останній крок окремо: рішення ґрунтується саме на ньому
+    earlier = "\n\n".join(results[:-1]) or "немає"
+    last = results[-1]
+
+    remaining_text = "\n".join(f"- {s}" for s in remaining) or "немає (усі кроки виконано)"
+    prompt = (
+        "Ти контролер виконання плану фінансового помічника.\n\n"
+        f"Запит користувача: {get_user_request(state)}\n\n"
+        f"Попередні кроки (вже враховані; їхні помилки вже оброблено):\n{earlier}\n\n"
+        f"ОСТАННІЙ виконаний крок:\n{last}\n\n"
+        f"Кроки, що залишилися:\n{remaining_text}\n\n"
+        "Оціни ОСТАННІЙ крок і обери дію:\n"
+        "- continue: останній крок успішний, наступний крок плану ще потрібен.\n"
+        "- replan: ОСТАННІЙ крок завершився помилкою або показав, що кроки, "
+        "що залишилися, неправильні. У updated_steps дай НОВИЙ список невиконаних "
+        "кроків з [інструментом] на початку. Не додавай дій, про які користувач не просив.\n"
+        "- finish: даних уже достатньо, щоб повністю відповісти на запит "
+        "(навіть якщо в плані ще є кроки). У final_answer напиши відповідь "
+        "користувачу українською з конкретними числами. Якщо частину запиту "
+        "виконати неможливо, чесно поясни чому.\n"
+        "Якщо кроків не залишилось — обирай finish або replan, не continue."
+    )
+    decision = replanner_llm.invoke(prompt)
+
+    if decision.action == "replan" and decision.updated_steps:
+        # Зберігаємо виконані кроки, замінюємо лише невиконані
+        new_plan = plan[:step_idx] + decision.updated_steps
+        steps_text = "\n".join(f"- {s}" for s in decision.updated_steps)
+        return {
+            "plan": new_plan,
+            "messages": [AIMessage(content=f"Перепланування: {decision.reasoning}\nНові кроки:\n{steps_text}")],
+        }
+
+    if decision.action == "finish" or not remaining:
+        return finish(decision.final_answer or "\n\n".join(results))
+
+    return {"messages": [AIMessage(content=f"Продовжуємо: {decision.reasoning}")]}
+
+
+def finish(answer: str) -> dict:
+    """Оновлення стану для завершення роботи."""
+    return {"completed": True, "final_answer": answer, "messages": [AIMessage(content=answer)]}
+
+
+def should_end(state: PlanExecuteState) -> Literal["executor", "__end__"]:
+    return END if state.get("completed") else "executor"
+
+
+def build_graph() -> StateGraph:
+    """Будує граф planner -> executor -> replanner -> (executor | END)."""
+    graph = StateGraph(PlanExecuteState)
+    graph.add_node("planner", planner_node)
+    graph.add_node("executor", executor_node)
+    graph.add_node("replanner", replanner_node)
+
+    graph.add_edge(START, "planner")
+    graph.add_edge("planner", "executor")
+    graph.add_edge("executor", "replanner")
+    graph.add_conditional_edges("replanner", should_end)
+    return graph
+
+def run(app, request: str) -> None:
+    """Запускає агента на запиті й друкує, що повернув кожен вузол."""
+    print("=" * 70, f"\nЗАПИТ: {request}\n")
+    for update in app.stream({"messages": [HumanMessage(content=request)]}, stream_mode="updates"):
+        for node, values in update.items():
+            for msg in values.get("messages", []):
+                print(f"[{node}] {msg.content}\n")
+
+
+DEMO_REQUESTS = [
+    # Простий: очікуємо план з 1 кроку
+    "Скільки грошей у мене на всіх рахунках у доларах?",
+    # Складний: 3 послідовні кроки (вже перевірений)
+    "Скільки я в середньому відкладаю на місяць? Переведи цю суму в долари "
+    "і спрогнозуй, скільки накопичу за рік на доларовому депозиті.",
+    # Провокує replanning: польського злотого немає в підтримуваних валютах
+    "Переведи мої середні щомісячні заощадження в польські злоті "
+    "і порівняй прогноз на рік для депозиту в гривні та ОВДП.",
+]
+
+if __name__ == "__main__":
+    app = build_graph().compile()
+    for req in DEMO_REQUESTS[2:]:
+        run(app, req)
