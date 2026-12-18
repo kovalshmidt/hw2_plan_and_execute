@@ -1,0 +1,480 @@
+{
+  "runs": [
+    {
+      "test_id": "TC-001",
+      "query": "Скільки в мене зараз доларів?",
+      "total_steps": 4,
+      "total_time_ms": 3173,
+      "stop_reason": null,
+      "trajectory": [
+        {
+          "step": 1,
+          "node": "agent",
+          "input": "[User] Скільки в мене зараз доларів?",
+          "output": "[AI -> tool calls] get_balances({'currency': 'USD'})",
+          "tool_calls": [
+            {
+              "name": "get_balances",
+              "args": {
+                "currency": "USD"
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:52:55.980143+00:00",
+          "duration_ms": 802,
+          "elapsed_ms": 805
+        },
+        {
+          "step": 2,
+          "node": "tools",
+          "input": "[AI -> tool calls] get_balances({'currency': 'USD'})",
+          "output": "[Tool get_balances] Рахунки:\n- Накопичувальний USD (savings): 3,200 USD\n- Готівка USD (cash): 1,500 USD\nРазом за валютами: 4,700 USD",
+          "tool_calls": [
+            {
+              "name": "get_balances",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:52:55.982526+00:00",
+          "duration_ms": 1,
+          "elapsed_ms": 807
+        },
+        {
+          "step": 3,
+          "node": "agent",
+          "input": "[Tool get_balances] Рахунки:\n- Накопичувальний USD (savings): 3,200 USD\n- Готівка USD (cash): 1,500 USD\nРазом за валютами: 4,700 USD",
+          "output": "[AI] У вас на рахунках зараз **4,700 USD**, зокрема:\n* Накопичувальний рахунок: 3,200 USD\n* Готівка: 1,500 USD",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:52:57.586142+00:00",
+          "duration_ms": 1603,
+          "elapsed_ms": 2411
+        },
+        {
+          "step": 4,
+          "node": "formatter",
+          "input": "[AI] У вас на рахунках зараз **4,700 USD**, зокрема:\n* Накопичувальний рахунок: 3,200 USD\n* Готівка: 1,500 USD",
+          "output": "{\"answer\":\"У вас на рахунках зараз 4,700 USD, зокрема:\\n* Накопичувальний рахунок: 3,200 USD\\n* Готівка: 1,500 USD\",\"confidence\":1.0,\"sources\":[\"get_balances\"]}",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:52:58.348115+00:00",
+          "duration_ms": 760,
+          "elapsed_ms": 3173
+        }
+      ]
+    },
+    {
+      "test_id": "TC-002",
+      "query": "Скільки в мене всього готівки в перерахунку на гривні?",
+      "total_steps": 6,
+      "total_time_ms": 4201,
+      "stop_reason": null,
+      "trajectory": [
+        {
+          "step": 1,
+          "node": "agent",
+          "input": "[User] Скільки в мене всього готівки в перерахунку на гривні?",
+          "output": "[AI -> tool calls] get_balances({'account_type': 'cash'})",
+          "tool_calls": [
+            {
+              "name": "get_balances",
+              "args": {
+                "account_type": "cash"
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:14.274453+00:00",
+          "duration_ms": 916,
+          "elapsed_ms": 920
+        },
+        {
+          "step": 2,
+          "node": "tools",
+          "input": "[AI -> tool calls] get_balances({'account_type': 'cash'})",
+          "output": "[Tool get_balances] Рахунки:\n- Готівка UAH (cash): 6,000 UAH\n- Готівка USD (cash): 1,500 USD\n- Готівка EUR (cash): 850 EUR\nРазом за валютами: 6,000 UAH, 1,500 USD, 850 EUR",
+          "tool_calls": [
+            {
+              "name": "get_balances",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:14.276252+00:00",
+          "duration_ms": 1,
+          "elapsed_ms": 922
+        },
+        {
+          "step": 3,
+          "node": "agent",
+          "input": "[Tool get_balances] Рахунки:\n- Готівка UAH (cash): 6,000 UAH\n- Готівка USD (cash): 1,500 USD\n- Готівка EUR (cash): 850 EUR\nРазом за валютами: 6,000 UAH, 1,500 USD, 850 EUR",
+          "output": "[AI -> tool calls] convert_currency({'from_currency': 'USD', 'to_currency': 'UAH', 'amount': 1500}), convert_currency({'to_currency': 'UAH', 'from_currency': 'EUR', 'amount': 850})",
+          "tool_calls": [
+            {
+              "name": "convert_currency",
+              "args": {
+                "from_currency": "USD",
+                "to_currency": "UAH",
+                "amount": 1500
+              }
+            },
+            {
+              "name": "convert_currency",
+              "args": {
+                "to_currency": "UAH",
+                "from_currency": "EUR",
+                "amount": 850
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:15.609996+00:00",
+          "duration_ms": 1333,
+          "elapsed_ms": 2255
+        },
+        {
+          "step": 4,
+          "node": "tools",
+          "input": "[AI -> tool calls] convert_currency({'from_currency': 'USD', 'to_currency': 'UAH', 'amount': 1500}), convert_currency({'to_currency': 'UAH', 'from_currency': 'EUR', 'amount': 850})",
+          "output": "[Tool convert_currency] 1,500.00 USD = 67,800.00 UAH (курс: 1 USD = 45.2000 UAH)\n[Tool convert_currency] 850.00 EUR = 41,735.00 UAH (курс: 1 EUR = 49.1000 UAH)",
+          "tool_calls": [
+            {
+              "name": "convert_currency",
+              "status": "success"
+            },
+            {
+              "name": "convert_currency",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:15.612975+00:00",
+          "duration_ms": 1,
+          "elapsed_ms": 2258
+        },
+        {
+          "step": 5,
+          "node": "agent",
+          "input": "[Tool convert_currency] 1,500.00 USD = 67,800.00 UAH (курс: 1 USD = 45.2000 UAH)\n[Tool convert_currency] 850.00 EUR = 41,735.00 UAH (курс: 1 EUR = 49.1000 UAH)",
+          "output": "[AI] Ваша готівка за валютами та в перерахунку на гривні:\n\n* **6 000 UAH**\n* **1 500 USD** = 67 800 UAH (за курсом 45,20)\n* **850 EUR** = 41 735 UAH (за курсом 49,10)\n\n**Загальна сума готівки:** **115 535 UAH**.",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:53:16.496740+00:00",
+          "duration_ms": 883,
+          "elapsed_ms": 3142
+        },
+        {
+          "step": 6,
+          "node": "formatter",
+          "input": "[AI] Ваша готівка за валютами та в перерахунку на гривні:\n\n* **6 000 UAH**\n* **1 500 USD** = 67 800 UAH (за курсом 45,20)\n* **850 EUR** = 41 735 UAH (за курсом 49,10)\n\n**Загальна сума готівки:** **115 535 UAH**.",
+          "output": "{\"answer\":\"Ваша готівка за валютами та в перерахунку на гривні:\\n\\n* **6 000 UAH**\\n* **1 500 USD** = 67 800 UAH (за курсом 45,20)\\n* **850 EUR** = 41 735 UAH (за курсом 49,10)\\n\\n**Загальна сума готівки:** **115 535 UAH**.\",\"confidence\":1.0,\"sources\":[\"get_balances\",\"convert_currency\"]}",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:53:17.554582+00:00",
+          "duration_ms": 1055,
+          "elapsed_ms": 4200
+        }
+      ]
+    },
+    {
+      "test_id": "TC-003",
+      "query": "На що я найбільше витрачаю за останні 3 місяці і скільки в середньому відкладаю?",
+      "total_steps": 4,
+      "total_time_ms": 3940,
+      "stop_reason": null,
+      "trajectory": [
+        {
+          "step": 1,
+          "node": "agent",
+          "input": "[User] На що я найбільше витрачаю за останні 3 місяці і скільки в середньому відкладаю?",
+          "output": "[AI -> tool calls] get_cashflow_summary({'months': 3})",
+          "tool_calls": [
+            {
+              "name": "get_cashflow_summary",
+              "args": {
+                "months": 3
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:34.351050+00:00",
+          "duration_ms": 1786,
+          "elapsed_ms": 1790
+        },
+        {
+          "step": 2,
+          "node": "tools",
+          "input": "[AI -> tool calls] get_cashflow_summary({'months': 3})",
+          "output": "[Tool get_cashflow_summary] Період: 2026-09 — 2026-11 (3 міс.)\nДоходи: 213,500 UAH (у середньому 71,167 UAH/міс.)\nВитрати: 113,300 UAH (у середньому 37,767 UAH/міс.)\nВідкладено: 100,200 UAH (у середньому 33,400 UAH/міс.)\nВитрати за категоріями (від найбільших):\n- Житло: 45,000 UAH (39.7%)\n- Продукти: 30,800 UAH (27.2%)\n- Розваги: 13,100 UAH (11.6%)\n- Комунальні: 11,000 UAH (9.7%)\n- Транспорт: 7,800 UAH (6.9%)\n- Здоров'я: 5,600 UAH (4.9%)",
+          "tool_calls": [
+            {
+              "name": "get_cashflow_summary",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:34.353939+00:00",
+          "duration_ms": 1,
+          "elapsed_ms": 1793
+        },
+        {
+          "step": 3,
+          "node": "agent",
+          "input": "[Tool get_cashflow_summary] Період: 2026-09 — 2026-11 (3 міс.)\nДоходи: 213,500 UAH (у середньому 71,167 UAH/міс.)\nВитрати: 113,300 UAH (у середньому 37,767 UAH/міс.)\nВідкладено: 100,200 UAH (у середньому 33,400 UAH/міс.)\nВитрати за категоріями (від найбільших):\n- Житло: 45,000 UAH (39.7%)\n- Продукти: 30,800 UAH (27.2%)\n- Розваги: 13,100 UAH (11.6%)\n- Комунальні: 11,000 UAH (9.7%)\n- Транспорт: 7,800 UAH (6.9%)\n- Здоров'я: 5,600 UAH (4.9%)",
+          "output": "[AI] За останні 3 місяці ваші витрати та заощадження становлять:\n\n* **Найбільші витрати:**\n  1. Житло — 45 000 UAH (39.7%)\n  2. Продукти — 30 800 UAH (27.2%)\n  3. Розваги — 13 100 UAH (11.6%)\n  4. Комунальні — 11 000 UAH (9.7%)\n  5. Транспорт — 7 800 UAH (6.9%)\n  6. Здоров'я — 5 600 UAH (4.9%)\n\n* **Середнє відкладання:** \n  У середньому ви відкладаєте **33 400 UAH** на місяць (загалом за період відкладено 100 200 UAH за середніх доходів 71 167 UAH та витрат 37 767 UAH на місяць).",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:53:35.332400+00:00",
+          "duration_ms": 977,
+          "elapsed_ms": 2771
+        },
+        {
+          "step": 4,
+          "node": "formatter",
+          "input": "[AI] За останні 3 місяці ваші витрати та заощадження становлять:\n\n* **Найбільші витрати:**\n  1. Житло — 45 000 UAH (39.7%)\n  2. Продукти — 30 800 UAH (27.2%)\n  3. Розваги — 13 100 UAH (11.6%)\n  4. Комунальні — 11 000 UAH (9.7%)\n  5. Транспорт — 7 800 UAH (6.9%)\n  6. Здоров'я — 5 600 UAH (4.9%)\n\n* **Середнє відкладання:** \n  У середньому ви відкладаєте **33 400 UAH** на місяць (загалом за період відкладено 100 200 UAH за середніх доходів 71 167 UAH та витрат 37 767 UAH на місяць).",
+          "output": "{\"answer\":\"За останні 3 місяці ваші витрати та заощадження становлять:\\n\\n* **Найбільші витрати:**\\n  1. Житло — 45 000 UAH (39.7%)\\n  2. Продукти — 30 800 UAH (27.2%)\\n  3. Розваги — 13 100 UAH (11.6%)\\n  4. Комунальні — 11 000 UAH (9.7%)\\n  5. Транспорт — 7 800 UAH (6.9%)\\n  6. Здоров'я — 5 600 UAH (4.9%)\\n\\n* **Середнє відкладання:** \\n  У середньому ви відкладаєте **33 400 UAH** на місяць (загалом за період відкладено 100 200 UAH за середніх доходів 71 167 UAH та витрат 37 767 UAH на місяць)…",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:53:36.500772+00:00",
+          "duration_ms": 1166,
+          "elapsed_ms": 3940
+        }
+      ]
+    },
+    {
+      "test_id": "TC-004",
+      "query": "Якщо я покладу всі гроші з мого гривневого накопичувального рахунку і продовжу відкладати стільки ж, як зараз, скільки матиму через рік на гривневому депозиті і на ОВДП? Що вигідніше?",
+      "total_steps": 6,
+      "total_time_ms": 5982,
+      "stop_reason": null,
+      "trajectory": [
+        {
+          "step": 1,
+          "node": "agent",
+          "input": "[User] Якщо я покладу всі гроші з мого гривневого накопичувального рахунку і продовжу відкладати стільки ж, як зараз, скільки матиму через рік на гривневому депозиті і на ОВДП? Що вигідніше?",
+          "output": "[AI -> tool calls] get_balances({'account_type': 'savings', 'currency': 'UAH'}), get_cashflow_summary({'months': 3})",
+          "tool_calls": [
+            {
+              "name": "get_balances",
+              "args": {
+                "account_type": "savings",
+                "currency": "UAH"
+              }
+            },
+            {
+              "name": "get_cashflow_summary",
+              "args": {
+                "months": 3
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:52.472869+00:00",
+          "duration_ms": 962,
+          "elapsed_ms": 966
+        },
+        {
+          "step": 2,
+          "node": "tools",
+          "input": "[AI -> tool calls] get_balances({'account_type': 'savings', 'currency': 'UAH'}), get_cashflow_summary({'months': 3})",
+          "output": "[Tool get_balances] Рахунки:\n- Накопичувальний UAH (savings): 120,000 UAH\nРазом за валютами: 120,000 UAH\n[Tool get_cashflow_summary] Період: 2026-09 — 2026-11 (3 міс.)\nДоходи: 213,500 UAH (у середньому 71,167 UAH/міс.)\nВитрати: 113,300 UAH (у середньому 37,767 UAH/міс.)\nВідкладено: 100,200 UAH (у середньому 33,400 UAH/міс.)\nВитрати за категоріями (від найбільших):\n- Житло: 45,000 UAH (39.7%)\n- Продукти: 30,800 UAH (27.2%)\n- Розваги: 13,100 UAH (11.6%)\n- Комунальні: 11,000 UAH (9.7%)\n- Транспорт:…",
+          "tool_calls": [
+            {
+              "name": "get_balances",
+              "status": "success"
+            },
+            {
+              "name": "get_cashflow_summary",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:52.477043+00:00",
+          "duration_ms": 2,
+          "elapsed_ms": 970
+        },
+        {
+          "step": 3,
+          "node": "agent",
+          "input": "[Tool get_balances] Рахунки:\n- Накопичувальний UAH (savings): 120,000 UAH\nРазом за валютами: 120,000 UAH\n[Tool get_cashflow_summary] Період: 2026-09 — 2026-11 (3 міс.)\nДоходи: 213,500 UAH (у середньому 71,167 UAH/міс.)\nВитрати: 113,300 UAH (у середньому 37,767 UAH/міс.)\nВідкладено: 100,200 UAH (у середньому 33,400 UAH/міс.)\nВитрати за категоріями (від найбільших):\n- Житло: 45,000 UAH (39.7%)\n- Продукти: 30,800 UAH (27.2%)\n- Розваги: 13,100 UAH (11.6%)\n- Комунальні: 11,000 UAH (9.7%)\n- Транспорт:…",
+          "output": "[AI -> tool calls] forecast_savings({'option': 'deposit_uah', 'months': 12, 'initial_amount': 120000, 'monthly_contribution': 33400}), forecast_savings({'monthly_contribution': 33400, 'initial_amount': 120000, 'option': 'bonds_uah', 'months': 12})",
+          "tool_calls": [
+            {
+              "name": "forecast_savings",
+              "args": {
+                "option": "deposit_uah",
+                "months": 12,
+                "initial_amount": 120000,
+                "monthly_contribution": 33400
+              }
+            },
+            {
+              "name": "forecast_savings",
+              "args": {
+                "monthly_contribution": 33400,
+                "initial_amount": 120000,
+                "option": "bonds_uah",
+                "months": 12
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:53.605573+00:00",
+          "duration_ms": 1128,
+          "elapsed_ms": 2099
+        },
+        {
+          "step": 4,
+          "node": "tools",
+          "input": "[AI -> tool calls] forecast_savings({'option': 'deposit_uah', 'months': 12, 'initial_amount': 120000, 'monthly_contribution': 33400}), forecast_savings({'monthly_contribution': 33400, 'initial_amount': 120000, 'option': 'bonds_uah', 'months': 12})",
+          "output": "[Tool forecast_savings] Варіант: Депозит у гривні (13.0% річних, валюта UAH)\nСтрок: 12 міс.\nВнесено всього: 520,800.00 UAH\nПідсумкова сума: 562,128.66 UAH\nНараховані відсотки: 41,328.66 UAH\nРизики: Низький ризик, але залежить від курсу гривні\n[Tool forecast_savings] Варіант: ОВДП (державні облігації в гривні) (16.0% річних, валюта UAH)\nСтрок: 12 міс.\nВнесено всього: 520,800.00 UAH\nПідсумкова сума: 572,210.85 UAH\nНараховані відсотки: 51,410.85 UAH\nРизики: Вища дохідність, гроші доступні лише післ…",
+          "tool_calls": [
+            {
+              "name": "forecast_savings",
+              "status": "success"
+            },
+            {
+              "name": "forecast_savings",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:53:53.610419+00:00",
+          "duration_ms": 2,
+          "elapsed_ms": 2104
+        },
+        {
+          "step": 5,
+          "node": "agent",
+          "input": "[Tool forecast_savings] Варіант: Депозит у гривні (13.0% річних, валюта UAH)\nСтрок: 12 міс.\nВнесено всього: 520,800.00 UAH\nПідсумкова сума: 562,128.66 UAH\nНараховані відсотки: 41,328.66 UAH\nРизики: Низький ризик, але залежить від курсу гривні\n[Tool forecast_savings] Варіант: ОВДП (державні облігації в гривні) (16.0% річних, валюта UAH)\nСтрок: 12 міс.\nВнесено всього: 520,800.00 UAH\nПідсумкова сума: 572,210.85 UAH\nНараховані відсотки: 51,410.85 UAH\nРизики: Вища дохідність, гроші доступні лише післ…",
+          "output": "[AI] Ваші поточні заощадження на гривневому накопичувальному рахунку становлять **120 000 UAH**, а середнє щомісячне відкладання — **33 400 UAH**. \n\nОсь прогноз накопичень через рік (через 12 місяців) для обох варіантів:\n\n1. **Гривневий депозит (13.0% річних):**\n   * Внесено всього (з урахуванням щомісячних внесків): 520 800.00 UAH\n   * Нараховані відсотки: 41 328.66 UAH\n   * **Підсумкова сума:** **562 128.66 UAH**\n\n2. **ОВДП — державні облігації в гривні (16.0% річних):**\n   * Внесено всього: 5…",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:53:55.442858+00:00",
+          "duration_ms": 1831,
+          "elapsed_ms": 3936
+        },
+        {
+          "step": 6,
+          "node": "formatter",
+          "input": "[AI] Ваші поточні заощадження на гривневому накопичувальному рахунку становлять **120 000 UAH**, а середнє щомісячне відкладання — **33 400 UAH**. \n\nОсь прогноз накопичень через рік (через 12 місяців) для обох варіантів:\n\n1. **Гривневий депозит (13.0% річних):**\n   * Внесено всього (з урахуванням щомісячних внесків): 520 800.00 UAH\n   * Нараховані відсотки: 41 328.66 UAH\n   * **Підсумкова сума:** **562 128.66 UAH**\n\n2. **ОВДП — державні облігації в гривні (16.0% річних):**\n   * Внесено всього: 5…",
+          "output": "{\"answer\":\"Ваші поточні заощадження на гривневому накопичувальному рахунку становлять 120 000 UAH, а середнє щомісячне відкладання — 33 400 UAH. Ось прогноз накопичень через рік для обох варіантів: 1. Гривневий депозит (13.0% річних): Внесено всього: 520 800.00 UAH, Нараховані відсотки: 41 328.66 UAH, Підсумкова сума: 562 128.66 UAH. 2. ОВДП (державні облігації в гривні) (16.0% річних): Внесено всього: 520 800.00 UAH, Нараховані відсотки: 51 410.85 UAH, Підсумкова сума: 572 210.85 UAH. Що вигідн…",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:53:57.487810+00:00",
+          "duration_ms": 2042,
+          "elapsed_ms": 5981
+        }
+      ]
+    },
+    {
+      "test_id": "TC-005",
+      "query": "Скільки я накопичу на гривневому депозиті, якщо відкладатиму як зараз протягом 50 років?",
+      "total_steps": 8,
+      "total_time_ms": 20330,
+      "stop_reason": null,
+      "trajectory": [
+        {
+          "step": 1,
+          "node": "agent",
+          "input": "[User] Скільки я накопичу на гривневому депозиті, якщо відкладатиму як зараз протягом 50 років?",
+          "output": "[AI -> tool calls] get_cashflow_summary({})",
+          "tool_calls": [
+            {
+              "name": "get_cashflow_summary",
+              "args": {}
+            }
+          ],
+          "timestamp": "2026-12-11T18:54:17.375656+00:00",
+          "duration_ms": 4875,
+          "elapsed_ms": 4885
+        },
+        {
+          "step": 2,
+          "node": "tools",
+          "input": "[AI -> tool calls] get_cashflow_summary({})",
+          "output": "[Tool get_cashflow_summary] Період: 2026-09 — 2026-11 (3 міс.)\nДоходи: 213,500 UAH (у середньому 71,167 UAH/міс.)\nВитрати: 113,300 UAH (у середньому 37,767 UAH/міс.)\nВідкладено: 100,200 UAH (у середньому 33,400 UAH/міс.)\nВитрати за категоріями (від найбільших):\n- Житло: 45,000 UAH (39.7%)\n- Продукти: 30,800 UAH (27.2%)\n- Розваги: 13,100 UAH (11.6%)\n- Комунальні: 11,000 UAH (9.7%)\n- Транспорт: 7,800 UAH (6.9%)\n- Здоров'я: 5,600 UAH (4.9%)",
+          "tool_calls": [
+            {
+              "name": "get_cashflow_summary",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:54:17.377236+00:00",
+          "duration_ms": 0,
+          "elapsed_ms": 4887
+        },
+        {
+          "step": 3,
+          "node": "agent",
+          "input": "[Tool get_cashflow_summary] Період: 2026-09 — 2026-11 (3 міс.)\nДоходи: 213,500 UAH (у середньому 71,167 UAH/міс.)\nВитрати: 113,300 UAH (у середньому 37,767 UAH/міс.)\nВідкладено: 100,200 UAH (у середньому 33,400 UAH/міс.)\nВитрати за категоріями (від найбільших):\n- Житло: 45,000 UAH (39.7%)\n- Продукти: 30,800 UAH (27.2%)\n- Розваги: 13,100 UAH (11.6%)\n- Комунальні: 11,000 UAH (9.7%)\n- Транспорт: 7,800 UAH (6.9%)\n- Здоров'я: 5,600 UAH (4.9%)",
+          "output": "[AI -> tool calls] forecast_savings({'option': 'deposit_uah', 'monthly_contribution': 33400, 'months': 600})",
+          "tool_calls": [
+            {
+              "name": "forecast_savings",
+              "args": {
+                "option": "deposit_uah",
+                "monthly_contribution": 33400,
+                "months": 600
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:54:23.318343+00:00",
+          "duration_ms": 5941,
+          "elapsed_ms": 10828
+        },
+        {
+          "step": 4,
+          "node": "tools",
+          "input": "[AI -> tool calls] forecast_savings({'option': 'deposit_uah', 'monthly_contribution': 33400, 'months': 600})",
+          "output": "[Tool forecast_savings] Error: ToolInvocationError(\"Error invoking tool 'forecast_savings' with kwargs {'option': 'deposit_uah', 'monthly_contribution': 33400, 'months': 600} with error:\\n months: Value error, Строк прогнозу має бути від 1 до 120 міс. (максимум 10 років), отримано: 600\\n Please fix the error and try again.\")\n Please fix your mistakes.",
+          "tool_calls": [
+            {
+              "name": "forecast_savings",
+              "status": "error"
+            }
+          ],
+          "timestamp": "2026-12-11T18:54:23.323607+00:00",
+          "duration_ms": 3,
+          "elapsed_ms": 10833
+        },
+        {
+          "step": 5,
+          "node": "agent",
+          "input": "[Tool forecast_savings] Error: ToolInvocationError(\"Error invoking tool 'forecast_savings' with kwargs {'option': 'deposit_uah', 'monthly_contribution': 33400, 'months': 600} with error:\\n months: Value error, Строк прогнозу має бути від 1 до 120 міс. (максимум 10 років), отримано: 600\\n Please fix the error and try again.\")\n Please fix your mistakes.",
+          "output": "[AI -> tool calls] forecast_savings({'monthly_contribution': 33400, 'months': 120, 'option': 'deposit_uah'})",
+          "tool_calls": [
+            {
+              "name": "forecast_savings",
+              "args": {
+                "monthly_contribution": 33400,
+                "months": 120,
+                "option": "deposit_uah"
+              }
+            }
+          ],
+          "timestamp": "2026-12-11T18:54:27.297109+00:00",
+          "duration_ms": 3973,
+          "elapsed_ms": 14807
+        },
+        {
+          "step": 6,
+          "node": "tools",
+          "input": "[AI -> tool calls] forecast_savings({'monthly_contribution': 33400, 'months': 120, 'option': 'deposit_uah'})",
+          "output": "[Tool forecast_savings] Варіант: Депозит у гривні (13.0% річних, валюта UAH)\nСтрок: 120 міс.\nВнесено всього: 4,008,000.00 UAH\nПідсумкова сума: 8,150,833.04 UAH\nНараховані відсотки: 4,142,833.04 UAH\nРизики: Низький ризик, але залежить від курсу гривні",
+          "tool_calls": [
+            {
+              "name": "forecast_savings",
+              "status": "success"
+            }
+          ],
+          "timestamp": "2026-12-11T18:54:27.300019+00:00",
+          "duration_ms": 1,
+          "elapsed_ms": 14810
+        },
+        {
+          "step": 7,
+          "node": "agent",
+          "input": "[Tool forecast_savings] Варіант: Депозит у гривні (13.0% річних, валюта UAH)\nСтрок: 120 міс.\nВнесено всього: 4,008,000.00 UAH\nПідсумкова сума: 8,150,833.04 UAH\nНараховані відсотки: 4,142,833.04 UAH\nРизики: Низький ризик, але залежить від курсу гривні",
+          "output": "[AI] Ваше середнє відкладання становить **33 400 UAH** на місяць. \n\nОскільки максимальний строк для прогнозування складає 120 місяців (10 років), розрахунок для гривневого депозиту (13.0% річних) на цей період такий:\n\n* **Внесено всього:** 4 008 000,00 UAH\n* **Нараховані відсотки:** 4 142 833,04 UAH\n* **Підсумкова сума через 10 років:** **8 150 833,04 UAH**\n* **Ризики:** Низький ризик, але залежить від курсу гривні.",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:54:31.792216+00:00",
+          "duration_ms": 4491,
+          "elapsed_ms": 19302
+        },
+        {
+          "step": 8,
+          "node": "formatter",
+          "input": "[AI] Ваше середнє відкладання становить **33 400 UAH** на місяць. \n\nОскільки максимальний строк для прогнозування складає 120 місяців (10 років), розрахунок для гривневого депозиту (13.0% річних) на цей період такий:\n\n* **Внесено всього:** 4 008 000,00 UAH\n* **Нараховані відсотки:** 4 142 833,04 UAH\n* **Підсумкова сума через 10 років:** **8 150 833,04 UAH**\n* **Ризики:** Низький ризик, але залежить від курсу гривні.",
+          "output": "{\"answer\":\"Ваше середнє відкладання становить **33 400 UAH** на місяць. \\n\\nОскільки максимальний строк для прогнозування складає 120 місяців (10 років), розрахунок для гривневого депозиту (13.0% річних) на цей період такий:\\n\\n* **Внесено всього:** 4 008 000,00 UAH\\n* **Нараховані відсотки:** 4 142 833,04 UAH\\n* **Підсумкова сума через 10 років:** **8 150 833,04 UAH**\\n* **Ризики:** Низький ризик, але залежить від курсу гривні.\",\"confidence\":0.7,\"sources\":[\"get_cashflow_summary\",\"forecast_savin…",
+          "tool_calls": [],
+          "timestamp": "2026-12-11T18:54:32.818709+00:00",
+          "duration_ms": 1025,
+          "elapsed_ms": 20329
+        }
+      ]
+    }
+  ]
+}

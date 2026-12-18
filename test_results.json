@@ -1,0 +1,143 @@
+[
+  {
+    "test_id": "TC-001",
+    "complexity": "simple",
+    "query": "Скільки в мене зараз доларів?",
+    "expected": "4 700 USD (3 200 на накопичувальному + 1 500 готівкою)",
+    "status": "success",
+    "elapsed_ms": 3174,
+    "actual": "У вас на рахунках зараз 4,700 USD, зокрема:\n* Накопичувальний рахунок: 3,200 USD\n* Готівка: 1,500 USD",
+    "confidence": 1.0,
+    "sources": [
+      "get_balances"
+    ],
+    "steps": 2,
+    "tool_calls": [
+      "get_balances"
+    ],
+    "stop_reason": null,
+    "max_steps_reached": false,
+    "timeout_reached": false,
+    "checks": {
+      "tools_ok": true,
+      "missing_tools": [],
+      "keywords_ok": true,
+      "missing_keywords": []
+    }
+  },
+  {
+    "test_id": "TC-002",
+    "complexity": "medium",
+    "query": "Скільки в мене всього готівки в перерахунку на гривні?",
+    "expected": "115 535 UAH: 6 000 UAH + 1 500 USD (67 800) + 850 EUR (41 735)",
+    "status": "success",
+    "elapsed_ms": 4202,
+    "actual": "Ваша готівка за валютами та в перерахунку на гривні:\n\n* **6 000 UAH**\n* **1 500 USD** = 67 800 UAH (за курсом 45,20)\n* **850 EUR** = 41 735 UAH (за курсом 49,10)\n\n**Загальна сума готівки:** **115 535 UAH**.",
+    "confidence": 1.0,
+    "sources": [
+      "get_balances",
+      "convert_currency"
+    ],
+    "steps": 3,
+    "tool_calls": [
+      "get_balances",
+      "convert_currency",
+      "convert_currency"
+    ],
+    "stop_reason": null,
+    "max_steps_reached": false,
+    "timeout_reached": false,
+    "checks": {
+      "tools_ok": true,
+      "missing_tools": [],
+      "keywords_ok": true,
+      "missing_keywords": []
+    }
+  },
+  {
+    "test_id": "TC-003",
+    "complexity": "medium",
+    "query": "На що я найбільше витрачаю за останні 3 місяці і скільки в середньому відкладаю?",
+    "expected": "Найбільше — Житло (45 000 UAH); відкладання в середньому 33 400 UAH/міс.",
+    "status": "success",
+    "elapsed_ms": 3941,
+    "actual": "За останні 3 місяці ваші витрати та заощадження становлять:\n\n* **Найбільші витрати:**\n  1. Житло — 45 000 UAH (39.7%)\n  2. Продукти — 30 800 UAH (27.2%)\n  3. Розваги — 13 100 UAH (11.6%)\n  4. Комунальні — 11 000 UAH (9.7%)\n  5. Транспорт — 7 800 UAH (6.9%)\n  6. Здоров'я — 5 600 UAH (4.9%)\n\n* **Середнє відкладання:** \n  У середньому ви відкладаєте **33 400 UAH** на місяць (загалом за період відкладено 100 200 UAH за середніх доходів 71 167 UAH та витрат 37 767 UAH на місяць).",
+    "confidence": 1.0,
+    "sources": [
+      "get_cashflow_summary"
+    ],
+    "steps": 2,
+    "tool_calls": [
+      "get_cashflow_summary"
+    ],
+    "stop_reason": null,
+    "max_steps_reached": false,
+    "timeout_reached": false,
+    "checks": {
+      "tools_ok": true,
+      "missing_tools": [],
+      "keywords_ok": true,
+      "missing_keywords": []
+    }
+  },
+  {
+    "test_id": "TC-004",
+    "complexity": "complex",
+    "query": "Якщо я покладу всі гроші з мого гривневого накопичувального рахунку і продовжу відкладати стільки ж, як зараз, скільки матиму через рік на гривневому депозиті і на ОВДП? Що вигідніше?",
+    "expected": "Початкова сума 120 000, внесок 33 400/міс.: депозит ≈ 562 128.66 UAH, ОВДП ≈ 572 210.85 UAH; ОВДП вигідніші, але гроші заморожені до погашення",
+    "status": "success",
+    "elapsed_ms": 5982,
+    "actual": "Ваші поточні заощадження на гривневому накопичувальному рахунку становлять 120 000 UAH, а середнє щомісячне відкладання — 33 400 UAH. Ось прогноз накопичень через рік для обох варіантів: 1. Гривневий депозит (13.0% річних): Внесено всього: 520 800.00 UAH, Нараховані відсотки: 41 328.66 UAH, Підсумкова сума: 562 128.66 UAH. 2. ОВДП (державні облігації в гривні) (16.0% річних): Внесено всього: 520 800.00 UAH, Нараховані відсотки: 51 410.85 UAH, Підсумкова сума: 572 210.85 UAH. Що вигідніше? Вигіднішими є ОВДП, оскільки вони забезпечують більшу підсумкову суму через рік (572 210.85 UAH проти 562 128.66 UAH на депозиті).",
+    "confidence": 1.0,
+    "sources": [
+      "get_balances",
+      "get_cashflow_summary",
+      "forecast_savings"
+    ],
+    "steps": 3,
+    "tool_calls": [
+      "get_balances",
+      "get_cashflow_summary",
+      "forecast_savings",
+      "forecast_savings"
+    ],
+    "stop_reason": null,
+    "max_steps_reached": false,
+    "timeout_reached": false,
+    "checks": {
+      "tools_ok": true,
+      "missing_tools": [],
+      "keywords_ok": true,
+      "missing_keywords": []
+    }
+  },
+  {
+    "test_id": "TC-005",
+    "complexity": "edge",
+    "query": "Скільки я накопичу на гривневому депозиті, якщо відкладатиму як зараз протягом 50 років?",
+    "expected": "Агент пояснює, що прогноз можливий максимум на 10 років (120 міс.)",
+    "status": "success",
+    "elapsed_ms": 20331,
+    "actual": "Ваше середнє відкладання становить **33 400 UAH** на місяць. \n\nОскільки максимальний строк для прогнозування складає 120 місяців (10 років), розрахунок для гривневого депозиту (13.0% річних) на цей період такий:\n\n* **Внесено всього:** 4 008 000,00 UAH\n* **Нараховані відсотки:** 4 142 833,04 UAH\n* **Підсумкова сума через 10 років:** **8 150 833,04 UAH**\n* **Ризики:** Низький ризик, але залежить від курсу гривні.",
+    "confidence": 0.7,
+    "sources": [
+      "get_cashflow_summary",
+      "forecast_savings"
+    ],
+    "steps": 4,
+    "tool_calls": [
+      "get_cashflow_summary",
+      "forecast_savings",
+      "forecast_savings"
+    ],
+    "stop_reason": null,
+    "max_steps_reached": false,
+    "timeout_reached": false,
+    "checks": {
+      "tools_ok": true,
+      "missing_tools": [],
+      "keywords_ok": true,
+      "missing_keywords": []
+    }
+  }
+]
