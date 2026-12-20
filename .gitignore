@@ -3,3 +3,5 @@
 .idea
 __pycache__/
 chroma_db/
+agent_state.db-shm
+agent_state.db-wal
