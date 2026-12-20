@@ -10,11 +10,12 @@ from langgraph.graph import END, START, StateGraph
 from models import Plan, PlanExecuteState, ReplanDecision
 from tools import ALL_TOOLS
 from knowledge import search_knowledge
+from hitl import RISKY_TOOLS, approval_node, transfer_funds, validate_risky_call
+
 
 load_dotenv()
 
-# Інструменти агента
-TOOLS = [*ALL_TOOLS, search_knowledge]
+TOOLS = [*ALL_TOOLS, search_knowledge, transfer_funds]
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 
 llm = ChatGoogleGenerativeAI(
@@ -83,10 +84,17 @@ def executor_node(state: PlanExecuteState) -> dict:
     )
     response = llm.bind_tools(TOOLS).invoke(prompt)
 
-    # LLM може викликати кілька інструментів, збираємо результати всіх
-    outputs = []
-    for tc in response.tool_calls:
-        outputs.append(f"{tc['name']}({tc['args']}) -> {run_tool(tc)}")
+    # Ризикова дія не виконується тут, а передається на підтвердження людині
+    risky = [tc for tc in response.tool_calls if tc["name"] in RISKY_TOOLS]
+    if risky:
+        tc = risky[0]  # один крок — одна дія
+        error = validate_risky_call(tc)
+        if error is None:
+            return {"pending_action": {"name": tc["name"], "args": tc["args"]}}
+        # Неможливу дію людині не показуємо — помилка стає результатом кроку
+        outputs = [f"{tc['name']}({tc['args']}) -> {error}"]
+    else:
+        outputs = [f"{tc['name']}({tc['args']}) -> {run_tool(tc)}" for tc in response.tool_calls]
 
     # Якщо інструмент не викликано, беремо текстову відповідь LLM
     result = "\n".join(outputs) if outputs else extract_text(response.content)
@@ -101,6 +109,8 @@ def executor_node(state: PlanExecuteState) -> dict:
 
 def run_tool(tool_call: dict) -> str:
     """Запускає інструмент; помилку повертає текстом, щоб replanner міг її врахувати."""
+    if tool_call["name"] in RISKY_TOOLS:
+        return "Помилка: ризикову дію можна виконати лише після підтвердження"
     tool_fn = TOOLS_BY_NAME.get(tool_call["name"])
     if tool_fn is None:
         return f"Помилка: невідомий інструмент {tool_call['name']}"
@@ -145,6 +155,8 @@ def replanner_node(state: PlanExecuteState) -> dict:
         "факти з результатів кроків. Якщо частину запиту "
         "виконати неможливо, чесно поясни чому.\n"
         "Якщо кроків не залишилось — обирай finish або replan, не continue."
+        "Якщо користувач ВІДХИЛИВ дію — не намагайся виконати її знову чи обійти; "
+        "обирай finish і поясни, що дію не виконано.\n"
     )
     decision = replanner_llm.invoke(prompt)
 
@@ -172,16 +184,22 @@ def should_end(state: PlanExecuteState) -> Literal["executor", "__end__"]:
     return END if state.get("completed") else "executor"
 
 
+def after_executor(state: PlanExecuteState) -> Literal["approval", "replanner"]:
+    return "approval" if state.get("pending_action") else "replanner"
+
+
 def build_graph() -> StateGraph:
-    """Будує граф planner -> executor -> replanner -> (executor | END)."""
+    """Будує граф planner -> executor -> [approval] -> replanner -> (executor | END)."""
     graph = StateGraph(PlanExecuteState)
     graph.add_node("planner", planner_node)
     graph.add_node("executor", executor_node)
+    graph.add_node("approval", approval_node)
     graph.add_node("replanner", replanner_node)
 
     graph.add_edge(START, "planner")
     graph.add_edge("planner", "executor")
-    graph.add_edge("executor", "replanner")
+    graph.add_conditional_edges("executor", after_executor)
+    graph.add_edge("approval", "replanner")
     graph.add_conditional_edges("replanner", should_end)
     return graph
 

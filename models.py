@@ -47,3 +47,4 @@ class PlanExecuteState(TypedDict):
     results: list[str]     # результати виконаних кроків
     completed: bool        # чи завершено роботу
     final_answer: str      # підсумкова відповідь користувачу
+    pending_action: dict | None # ризикова дія, що чекає підтвердження людини

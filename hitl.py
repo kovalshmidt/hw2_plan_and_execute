@@ -1,10 +1,10 @@
+from langchain_core.messages import AIMessage
 from langchain_core.tools import tool
-from pydantic import BaseModel, Field, field_validator, model_validator
+from langgraph.types import interrupt
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from data import ACCOUNTS
-
-# Інструменти що потребують підтвердження людини
-RISKY_TOOLS = {"transfer_funds"}
+from models import PlanExecuteState
 
 ACCOUNTS_BY_NAME = {acc["name"]: acc for acc in ACCOUNTS}
 _ACCOUNT_NAMES = ", ".join(f"'{name}'" for name in ACCOUNTS_BY_NAME)
@@ -81,6 +81,73 @@ def transfer_funds(from_account: str, to_account: str, amount: float) -> str:
         f"Нові залишки: '{from_account}' — {src['balance']:,.2f} {cur}, "
         f"'{to_account}' — {dst['balance']:,.2f} {cur}."
     )
+
+
+RISKY_TOOLS = {t.name: t for t in [transfer_funds]}
+
+
+def validate_risky_call(tool_call: dict) -> str | None:
+    """Перевіряє параметри ризикової дії ДО запиту людині. Повертає текст помилки або None."""
+    schema = RISKY_TOOLS[tool_call["name"]].args_schema
+    try:
+        schema(**tool_call["args"])
+        return None
+    except ValidationError as e:
+        return f"Помилка валідації: {e.errors()[0]['msg']}"
+
+
+def describe_action(action: dict) -> str:
+    """Зрозумілий людині опис переказу: що, звідки, куди і що лишиться."""
+    args = action["args"]
+    src = ACCOUNTS_BY_NAME[args["from_account"]]
+    cur = src["currency"]
+    return (
+        f"Підтвердіть переказ:\n"
+        f"  {args['amount']:,} {cur}: '{args['from_account']}' -> '{args['to_account']}'\n"
+        f"  Залишок на джерелі після переказу: {src['balance'] - args['amount']:,} {cur}"
+    )
+
+
+def apply_decision(action: dict, decision) -> str:
+    """Виконує, змінює або відхиляє дію залежно від рішення людини."""
+    tool_fn = RISKY_TOOLS[action["name"]]
+    kind = decision.get("decision") if isinstance(decision, dict) else None
+
+    if kind == "approve":
+        args, note = action["args"], "підтверджено користувачем"
+    elif kind == "edit":
+        args, note = {**action["args"], **decision.get("args", {})}, "параметри змінено користувачем"
+    else:
+        reason = decision.get("reason", "без пояснення") if isinstance(decision, dict) else "без пояснення"
+        return f"{action['name']} ВІДХИЛЕНО користувачем ({reason}). Дію НЕ виконано."
+
+    try:
+        return f"{action['name']}({args}) [{note}] -> {tool_fn.invoke(args)}"
+    except Exception as e:
+        return f"{action['name']}({args}) [{note}] -> Помилка виконання: {e}"
+
+
+# Вузол approval: зупиняє граф і чекає рішення людини
+def approval_node(state: PlanExecuteState) -> dict:
+    """Human-in-the-Loop: показує ризикову дію і виконує її лише за згодою людини."""
+    action = state["pending_action"]
+    step_idx = state["current_step"]
+
+    # Важливо: при resume вузол виконується з початку, тому до interrupt() лише читаємо стан, жодних викликів LLM чи інших змін
+    decision = interrupt({
+        "tool": action["name"],
+        "args": action["args"],
+        "message": describe_action(action),
+    })
+
+    result = apply_decision(action, decision)
+    record = f"Крок {step_idx + 1} ({state['plan'][step_idx]}):\n{result}"
+    return {
+        "pending_action": None,
+        "current_step": step_idx + 1,
+        "results": [*state["results"], record],
+        "messages": [AIMessage(content=record)],
+    }
 
 
 if __name__ == "__main__":
