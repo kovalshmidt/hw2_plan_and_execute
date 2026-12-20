@@ -7,4 +7,5 @@ python-dotenv
 pytest
 langgraph-checkpoint-sqlite
 chromadb
+tokenizers<1.0   # tokenizers 1.0 несумісний з chromadb (немає enable_truncation)
 sentence-transformers
